@@ -163,22 +163,29 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 BoltClient.Attempt attempt = client.connect(password);
-                finish(request, attempt.status, attempt.message, !attempt.accepted);
-                if (!attempt.accepted) return;
+                boolean waiting = attempt.accepted || attempt.status.link == BoltClient.Link.CONNECTING;
+                finish(request, attempt.status, attempt.message, !waiting);
+                if (!waiting) return;
 
                 BoltClient.Status confirmed = attempt.status;
-                long deadline = SystemClock.elapsedRealtime() + 20_000L;
+                long deadline = SystemClock.elapsedRealtime() + 60_000L;
                 do {
-                    Thread.sleep(1500);
+                    Thread.sleep(3000);
                     if (request != generation) return;
-                    confirmed = client.status(password);
+                    try {
+                        confirmed = client.status(password);
+                    } catch (java.io.IOException temporary) {
+                        if (request != generation) return;
+                        finish(request, null, "Menunggu respons WIFI 2 STD…", false);
+                        continue;
+                    }
                     if (confirmed.link == BoltClient.Link.CONNECTED) {
                         finish(request, confirmed, "Koneksi dikonfirmasi oleh perangkat.", true);
                         return;
                     }
                     finish(request, confirmed, "Menunggu konfirmasi koneksi dari perangkat.", false);
                 } while (SystemClock.elapsedRealtime() < deadline);
-                finish(request, confirmed, "Koneksi belum dikonfirmasi. Tekan REFRESH STATUS.", true);
+                finish(request, null, "Koneksi belum dikonfirmasi dalam 60 detik. Tekan REFRESH STATUS.", true);
             } catch (InterruptedException cancelled) {
                 Thread.currentThread().interrupt();
             } catch (Exception failure) {
