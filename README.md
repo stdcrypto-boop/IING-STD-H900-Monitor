@@ -1,17 +1,18 @@
-# IING-STD-H900-Monitor
-## V4.1 · Bolt Auto Recovery
+# IING-STD WiFi Connect
 
-Sambungkan Android ke Wi-Fi Bolt, buka **BOLT AUTO RECOVERY**, isi password
-admin, lalu aktifkan layanan. Satu notifikasi tetap dan senyap memungkinkan layanan dihentikan. Pembaruan status hanya ditampilkan di aplikasi.
-Sambungan HTTP dibatasi ke 192.168.0.1 lewat Wi-Fi dengan gateway Bolt, meski
-Android memilih data seluler untuk internet. Base64 mengikuti API login MF90.
-Password tersimpan memakai AES-GCM dengan kunci Android Keystore; sesi dan
-kredensial Wi-Fi dari profil hanya digunakan sementara.
+Sambungkan HP ke **WIFI 2 STD**, lalu simpan password admin perangkat.
+**CONNECT** menyambungkan penerima ke profil **05052005** yang sudah tersimpan.
+**REFRESH STATUS** hanya membaca status. Aplikasi menampilkan hijau setelah
+perangkat melaporkan status connect dan SSID yang tepat. Seusai CONNECT,
+aplikasi membaca status beberapa kali dalam satu jendela konfirmasi pendek.
+Tidak ada Auto Recovery, layanan, notifikasi, atau polling berkala.
 
-Layanan membaca status STA kira-kira setiap 10 detik. Reconnect hanya dikirim
-untuk profil tersimpan `05052005` jika pemeriksaan ulang masih `disconnect`.
-Status `connect`, `connecting`, atau status tak dikenal tidak memicu perubahan.
-Tiga percobaan per putus, dengan jeda percobaan dan timeout. Status `connect`
-mereset batas. Riwayat menyimpan 100 peristiwa terbaru tanpa kredensial, termasuk status pemeriksaan dan kegagalan.
-Layanan tidak mengubah profil, mode radio, DHCP, NAT, atau firmware.
-Pemulihan berjalan saat layanan Android aktif dan ponsel masih terhubung ke Bolt.
+Level baterai berasal dari respons perangkat. Jika hanya kode level
+yang tersedia, aplikasi menampilkan level itu tanpa menaksir persentase.
+Password admin tersimpan dengan AES-GCM menggunakan Android Keystore.
+Aplikasi memakai jaringan Wi-Fi perangkat dengan gateway 192.168.0.1 meskipun
+Android menggunakan data seluler untuk internet.
+
+Versi 5.0 beridentitas paket baru agar bisa dipasang berdampingan dengan
+rilis lama yang memakai tanda tangan debug berbeda. Simpan ulang password
+admin pada pemasangan pertama.

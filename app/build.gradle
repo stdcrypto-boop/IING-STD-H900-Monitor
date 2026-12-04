@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 android { namespace 'id.iing.h900'; compileSdk 35
- defaultConfig { applicationId 'id.iing.h900'; minSdk 23; targetSdk 35; versionCode 6; versionName '4.1' }
+ defaultConfig { applicationId 'id.iing.wificonnect'; minSdk 23; targetSdk 35; versionCode 7; versionName '5.0' }
 }
 
 dependencies {
