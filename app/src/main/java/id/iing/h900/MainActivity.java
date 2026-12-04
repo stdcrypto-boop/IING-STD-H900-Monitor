@@ -206,8 +206,7 @@ public final class MainActivity extends Activity {
 
     private void setBusy(boolean busy) {
         refresh.setEnabled(!busy);
-        connect.setEnabled(!busy && (current == null ||
-                (current.link != BoltClient.Link.CONNECTED && current.link != BoltClient.Link.CONNECTING)));
+        connect.setEnabled(!busy);
         settings.setEnabled(!busy);
         connect.setAlpha(connect.isEnabled() ? 1f : .48f);
         refresh.setAlpha(refresh.isEnabled() ? 1f : .48f);
