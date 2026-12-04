@@ -27,8 +27,9 @@ public class BoltRecoveryTest {
                 return new JSONObject().put("result", "success");
             }
             assertTrue(path.startsWith(BoltRecovery.GET));
+            if (!authenticated) return new JSONObject().put("loginfo", "no");
             if (path.contains("wifi_profile")) return new JSONObject().put("loginfo", "ok").put("wifi_profile2", profile);
-            return new JSONObject().put("loginfo", "ok").put("sta_ip_status", status.remove());
+            return new JSONObject().put("loginfo", "ok").put("sta_ip_status", status.remove()).put("wifi_sta_connection","1").put("ap_station_mode","wifi_pref").put("ppp_status","ppp_disconnected").put("EX_SSID1","05052005");
         }
 
         @Override public boolean hasSession() { return authenticated; }
@@ -73,7 +74,7 @@ public class BoltRecoveryTest {
         Fixture api = new Fixture();
         BoltRecovery recovery = new BoltRecovery(api);
         poll(recovery, api, 0, "disconnect", "connecting");
-        api.profile = "Prolink,0,0,4,05052005,WPA2PSK,CCMP,0,1";
+        api.profile = "Other,0,0,4,00000000,WPA2PSK,CCMP,0,1";
         poll(recovery, api, 10000, "disconnect");
         assertTrue(api.writes.isEmpty());
     }
