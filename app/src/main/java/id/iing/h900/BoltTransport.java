@@ -24,7 +24,9 @@ final class BoltTransport implements BoltClient.Api, AutoCloseable {
         if (active != null) active.disconnect();
     }
 
-    private static Network boltNetwork(ConnectivityManager cm) {
+    private static Network boltNetwork(ConnectivityManager cm) throws IOException {
+        InetAddress admin = InetAddress.getByName(HOST);
+        Network local = null;
         for (Network network : cm.getAllNetworks()) {
             NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
             if (capabilities == null || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
@@ -33,12 +35,14 @@ final class BoltTransport implements BoltClient.Api, AutoCloseable {
             if (properties == null) continue;
             for (RouteInfo route : properties.getRoutes()) {
                 InetAddress gateway = route.getGateway();
-                if (route.isDefaultRoute() && gateway != null && HOST.equals(gateway.getHostAddress())) {
-                    return network;
+                if (route.isDefaultRoute() && admin.equals(gateway)) return network;
+                if (!route.isDefaultRoute() && (gateway == null || gateway.isAnyLocalAddress())
+                        && route.getDestination().contains(admin)) {
+                    local = network;
                 }
             }
         }
-        return null;
+        return local;
     }
 
 
@@ -71,6 +75,8 @@ final class BoltTransport implements BoltClient.Api, AutoCloseable {
             connection.setConnectTimeout(3000);
             connection.setReadTimeout(4000);
             connection.setUseCaches(false);
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            connection.setRequestProperty("Pragma", "no-cache");
             connection.setRequestProperty("Referer", origin + "/index.html");
             connection.setRequestProperty("Accept", "application/json, text/plain");
             for (Map.Entry<String, List<String>> header : cookies.get(target, Collections.emptyMap()).entrySet()) {

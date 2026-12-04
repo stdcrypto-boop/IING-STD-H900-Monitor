@@ -16,3 +16,9 @@ Android menggunakan data seluler untuk internet.
 Versi 5.0 beridentitas paket baru agar bisa dipasang berdampingan dengan
 rilis lama yang memakai tanda tangan debug berbeda. Simpan ulang password
 admin pada pemasangan pertama.
+
+### V5.1
+
+Akses admin melalui rute Wi-Fi lokal, termasuk saat Android tidak mendapat gateway internet.
+CONNECT memeriksa status terbaru sebelum mengirim perintah dan menunggu konfirmasi dari perangkat.
+REFRESH STATUS membaca ulang respons perangkat. Status kosong atau gagal baca dibedakan dari terputus.

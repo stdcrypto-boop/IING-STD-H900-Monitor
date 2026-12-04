@@ -103,6 +103,28 @@ public class BoltClientTest {
         assertEquals(1, device.reconnects.size());
     }
 
+    @Test public void distinguishesMissingStatusFromDisconnectionAndRefreshesEveryTime() throws Exception {
+        Device device = new Device();
+        BoltClient client = new BoltClient(device);
+        device.state("connect", "");
+        device.state("disconnect", "05052005");
+        device.state("connecting", "");
+        device.state("connect", "05052005");
+        assertEquals(BoltClient.Link.READ_FAILED, client.status("dGVzdA==").link);
+        assertEquals(BoltClient.Link.DISCONNECTED, client.status("dGVzdA==").link);
+        assertEquals(BoltClient.Link.CONNECTING, client.status("dGVzdA==").link);
+        assertEquals(BoltClient.Link.CONNECTED, client.status("dGVzdA==").link);
+    }
+
+    @Test public void allowsManualConnectWhenOptionalReceiverFieldsAreMissing() throws Exception {
+        Device device = new Device();
+        for (int i = 0; i < 2; i++) {
+            device.states.add(new JSONObject().put("loginfo", "ok").put("sta_ip_status", "disconnect"));
+        }
+        assertTrue(new BoltClient(device).connect("dGVzdA==").accepted);
+        assertEquals(1, device.reconnects.size());
+    }
+
     @Test public void reportsBatteryLevelWithoutInventingPercentage() throws Exception {
         BoltClient.Status raw = new BoltClient.Status(new JSONObject()
                 .put("battery_vol_percent", "").put("battery_pers", "4").put("battery_charging", "1"));

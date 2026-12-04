@@ -17,7 +17,7 @@ final class BoltClient {
         void clearSession();
     }
 
-    enum Link { CONNECTED, DISCONNECTED, CONNECTING, UNKNOWN }
+    enum Link { CONNECTED, DISCONNECTED, CONNECTING, READ_FAILED }
 
     static final class Status {
         final JSONObject response;
@@ -26,20 +26,19 @@ final class BoltClient {
 
         Status(JSONObject response) {
             this.response = response;
-            activeSsid = response.optString("EX_SSID1");
+            activeSsid = response.optString("EX_SSID1", "");
             switch (response.optString("sta_ip_status")) {
                 case "connect": link = SSID.equals(activeSsid) ? Link.CONNECTED
-                        : activeSsid.isEmpty() ? Link.UNKNOWN : Link.DISCONNECTED; break;
+                        : activeSsid.isEmpty() ? Link.READ_FAILED : Link.DISCONNECTED; break;
                 case "disconnect": link = Link.DISCONNECTED; break;
                 case "connecting": link = Link.CONNECTING; break;
-                default: link = Link.UNKNOWN;
+                default: link = Link.READ_FAILED;
             }
         }
 
         boolean receiverReady() {
-            return "1".equals(response.optString("wifi_sta_connection"))
-                    && "wifi_pref".equals(response.optString("ap_station_mode"))
-                    && "ppp_disconnected".equals(response.optString("ppp_status"));
+            return !"0".equals(response.optString("wifi_sta_connection"))
+                    && !"dial_pref".equals(response.optString("ap_station_mode"));
         }
 
         boolean explicitlyDisconnected() {
@@ -106,7 +105,7 @@ final class BoltClient {
                 status.activeSsid.isEmpty() ? "Status belum cukup jelas untuk mengirim CONNECT."
                         : "WIFI 2 STD sedang memakai jaringan lain.");
         if (!status.receiverReady()) return new Attempt(status, false,
-                "Receiver, prioritas Wi-Fi, atau mode seluler belum sesuai.");
+                "Receiver mati atau prioritas diatur ke seluler.");
         return null;
     }
 

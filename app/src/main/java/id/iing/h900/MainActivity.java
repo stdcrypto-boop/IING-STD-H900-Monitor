@@ -24,7 +24,6 @@ public final class MainActivity extends Activity {
     private ExecutorService worker;
     private BoltTransport transport;
     private volatile int generation;
-    private BoltClient.Status current;
     private TextView connection, detail, battery, charging, indicator;
     private Button connect, refresh, settings;
 
@@ -82,13 +81,14 @@ public final class MainActivity extends Activity {
         add(page, settings, 6);
         connect.setOnClickListener(view -> request(true));
         refresh.setOnClickListener(view -> request(false));
-        settings.setOnClickListener(view -> passwordDialog());
+        settings.setOnClickListener(view -> passwordDialog(false));
         render(null, "");
     }
 
     @Override protected void onStart() {
         super.onStart();
         worker = Executors.newSingleThreadExecutor();
+        setBusy(false);
         if (BoltPassword.preferences(this).contains("ciphertext")) request(false);
         else render(null, "Simpan password admin untuk membaca status perangkat.");
     }
@@ -107,7 +107,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    private void passwordDialog() {
+    private void passwordDialog(boolean connectRequested) {
         EditText entry = new EditText(this);
         entry.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         entry.setHint("Password admin WIFI 2 STD");
@@ -126,7 +126,7 @@ public final class MainActivity extends Activity {
                 BoltPassword.save(this, password);
                 entry.setText("");
                 dialog.dismiss();
-                request(false);
+                request(connectRequested);
             } catch (Exception failure) {
                 entry.setError("Password gagal disimpan di Android Keystore");
             }
@@ -137,7 +137,7 @@ public final class MainActivity extends Activity {
     private void request(boolean connectRequested) {
         if (worker == null || !refresh.isEnabled()) return;
         if (!BoltPassword.preferences(this).contains("ciphertext")) {
-            passwordDialog();
+            passwordDialog(connectRequested);
             return;
         }
         int request = ++generation;
@@ -167,7 +167,7 @@ public final class MainActivity extends Activity {
                 if (!attempt.accepted) return;
 
                 BoltClient.Status confirmed = attempt.status;
-                long deadline = SystemClock.elapsedRealtime() + 14_000L;
+                long deadline = SystemClock.elapsedRealtime() + 20_000L;
                 do {
                     Thread.sleep(1500);
                     if (request != generation) return;
@@ -184,6 +184,7 @@ public final class MainActivity extends Activity {
             } catch (Exception failure) {
                 String message = failure.getMessage();
                 if (!"Login WIFI 2 STD gagal".equals(message) && !"Sesi admin WIFI 2 STD ditolak".equals(message)
+                        && !"Wi-Fi Bolt tidak aktif".equals(message)
                         && !"Hubungkan HP ke WIFI 2 STD terlebih dahulu.".equals(message)) {
                     message = "Status perangkat tidak dapat dibaca. Periksa Wi-Fi WIFI 2 STD.";
                 }
@@ -199,7 +200,7 @@ public final class MainActivity extends Activity {
     private void finish(int request, BoltClient.Status status, String message, boolean done) {
         runOnUiThread(() -> {
             if (request != generation || worker == null) return;
-            render(status, message);
+            render(status == null ? new BoltClient.Status(new org.json.JSONObject()) : status, message);
             if (done) setBusy(false);
         });
     }
@@ -213,13 +214,13 @@ public final class MainActivity extends Activity {
     }
 
     private void render(BoltClient.Status status, String message) {
-        current = status;
         int color = 0xff9baaa8;
         String text = "●  Status belum diketahui";
         if (status != null) {
             switch (status.link) {
                 case CONNECTED: color = 0xff7ce49e; text = "●  Terhubung ke 05052005"; break;
                 case DISCONNECTED: color = 0xffff9191; text = "●  Terputus dari 05052005"; break;
+                case READ_FAILED: text = "●  Gagal membaca status"; break;
                 case CONNECTING: color = 0xffffd17a; text = "●  Sedang menyambungkan"; break;
             }
         }

@@ -22,21 +22,21 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify "$APK"
           unzip -t "$APK" | tail -n 1
-          cp "$APK" IING-STD-WiFi-Connect-V5.0.apk
-          sha256sum IING-STD-WiFi-Connect-V5.0.apk > SHA256SUMS.txt
+          cp "$APK" IING-STD-WiFi-Connect-V5.1.apk
+          sha256sum IING-STD-WiFi-Connect-V5.1.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: IING-STD-WiFi-Connect-V5.0
+          name: IING-STD-WiFi-Connect-V5.1
           path: |
-            IING-STD-WiFi-Connect-V5.0.apk
+            IING-STD-WiFi-Connect-V5.1.apk
             SHA256SUMS.txt
-      - name: Publish V5.0 APK
+      - name: Publish V5.1 APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v5.0 >/dev/null 2>&1; then
-            gh release create v5.0 IING-STD-WiFi-Connect-V5.0.apk SHA256SUMS.txt \
-              --target "$GITHUB_SHA" --title "IING-STD WiFi Connect V5.0" \
-              --notes "Manual connection and status for WIFI 2 STD and 05052005. Build and protocol tests passed. Physical validation is pending. This APK uses a CI debug key."
+          if ! gh release view v5.1 >/dev/null 2>&1; then
+            gh release create v5.1 IING-STD-WiFi-Connect-V5.1.apk SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --title "IING-STD WiFi Connect V5.1" \
+              --notes "Local Wi-Fi routing without an internet gateway, manual CONNECT, and confirmed device status. Build and protocol tests passed. Physical validation is pending. This APK uses a CI debug key."
           fi
