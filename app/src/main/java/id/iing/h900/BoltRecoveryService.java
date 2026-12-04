@@ -3,24 +3,22 @@ package id.iing.h900;
 import android.app.*;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.*;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.SystemClock;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.text.DateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 
 public final class BoltRecoveryService extends Service {
     static final String STOP = "id.iing.h900.BOLT_STOP";
-    private static final String CHANNEL = "bolt_recovery";
+    // Android retains the settings of existing channels across app upgrades.
+    private static final String CHANNEL = "bolt_recovery_silent_v41";
     private static final String HOST = "192.168.0.1";
     private static final int NOTIFICATION = 40;
     private static volatile boolean running;
@@ -28,7 +26,6 @@ public final class BoltRecoveryService extends Service {
     private Network bound;
     private BoltRecovery recovery;
     private long nextErrorRetry;
-    private String lastProblem = "";
     private volatile boolean destroyed;
 
     static boolean isRunning() {
@@ -43,11 +40,17 @@ public final class BoltRecoveryService extends Service {
         if (!running) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (Build.VERSION.SDK_INT >= 26) {
-                manager.createNotificationChannel(new NotificationChannel(CHANNEL,
-                        "Bolt Auto Recovery", NotificationManager.IMPORTANCE_LOW));
+                NotificationChannel channel = new NotificationChannel(CHANNEL,
+                        "Bolt Auto Recovery senyap", NotificationManager.IMPORTANCE_LOW);
+                channel.setSound(null, null);
+                channel.enableVibration(false);
+                channel.enableLights(false);
+                channel.setShowBadge(false);
+                manager.createNotificationChannel(channel);
             }
             running = true;
-            startForeground(NOTIFICATION, notification("Menunggu Wi-Fi Bolt"));
+            startForeground(NOTIFICATION, notification());
+            publish("Auto Recovery diaktifkan");
             executor.scheduleWithFixedDelay(this::poll, 0, 10, TimeUnit.SECONDS);
         }
         return START_NOT_STICKY;
@@ -58,7 +61,7 @@ public final class BoltRecoveryService extends Service {
         try {
             Network wifi = boltNetwork();
             if (wifi == null) {
-                publish("Menunggu Wi-Fi dengan gateway Bolt 192.168.0.1", false);
+                publish("Menunggu Wi-Fi dengan gateway Bolt 192.168.0.1");
                 return;
             }
             if (!wifi.equals(bound)) {
@@ -79,7 +82,6 @@ public final class BoltRecoveryService extends Service {
                 return;
             }
             recovery.check(password, now, this::publish);
-            lastProblem = "";
         } catch (Exception failure) {
             if (destroyed || Thread.currentThread().isInterrupted()) return;
             String message = failure.getMessage();
@@ -91,8 +93,7 @@ public final class BoltRecoveryService extends Service {
 
     private void problem(String message) {
         nextErrorRetry = SystemClock.elapsedRealtime() + 60_000L;
-        publish(message, !message.equals(lastProblem));
-        lastProblem = message;
+        publish(message);
     }
 
     private Network boltNetwork() {
@@ -113,44 +114,32 @@ public final class BoltRecoveryService extends Service {
         return null;
     }
 
-    private void publish(String status, boolean history) {
-        if (destroyed) return;
-        SharedPreferences prefs = BoltPassword.preferences(this);
-        SharedPreferences.Editor editor = prefs.edit().putString("status", status);
-        if (history) {
-            JSONArray items;
-            try {
-                items = new JSONArray(prefs.getString("history", "[]"));
-            } catch (Exception invalid) {
-                items = new JSONArray();
-            }
-            JSONArray recent = new JSONArray();
-            for (int i = Math.max(0, items.length() - 24); i < items.length(); i++) {
-                recent.put(items.optString(i));
-            }
-            recent.put(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(new Date()) + " — " + status);
-            editor.putString("history", recent.toString());
-        }
-        editor.apply();
-        getSystemService(NotificationManager.class).notify(NOTIFICATION, notification(status));
+    private synchronized void publish(String status) {
+        if (!destroyed) BoltHistory.record(this, status);
     }
 
-    private Notification notification(String message) {
+    private Notification notification() {
         PendingIntent open = PendingIntent.getActivity(this, 40, new Intent(this, BoltActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 41, new Intent(this, BoltRecoveryService.class).setAction(STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
+        if (Build.VERSION.SDK_INT < 26) {
+            builder.setPriority(Notification.PRIORITY_LOW).setDefaults(0)
+                    .setSound(null).setVibrate(null).setLights(0, 0, 0);
+        }
+        if (Build.VERSION.SDK_INT >= 26) builder.setBadgeIconType(Notification.BADGE_ICON_NONE);
         return builder.setContentTitle("BOLT AUTO RECOVERY")
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+                .setContentText("Aktif di latar belakang. Detail tersedia di aplikasi.")
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Nonaktifkan", stop)
                 .build();
     }
 
-    @Override public void onDestroy() {
+    @Override public synchronized void onDestroy() {
+        if (running) BoltHistory.record(this, "Auto Recovery dinonaktifkan");
         destroyed = true;
         running = false;
         executor.shutdownNow();

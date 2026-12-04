@@ -37,7 +37,7 @@ public class BoltRecoveryTest {
 
     private static void poll(BoltRecovery recovery, Fixture api, long now, String... statuses) throws Exception {
         api.status.addAll(Arrays.asList(statuses));
-        recovery.check("dGVzdA==", now, (message, history) -> {});
+        recovery.check("dGVzdA==", now, message -> {});
         assertTrue(api.status.isEmpty());
     }
 

@@ -19,7 +19,7 @@ final class BoltRecovery {
     }
 
     interface Reporter {
-        void update(String status, boolean history);
+        void update(String status);
     }
 
     private final Api api;
@@ -38,23 +38,23 @@ final class BoltRecovery {
             attempts = 0;
             nextAttempt = 0;
             pending = false;
-            report.update(recovered ? "Bolt tersambung kembali" : "Bolt tersambung", recovered);
+            report.update(recovered ? "Bolt tersambung kembali" : "Bolt tersambung");
             return;
         }
         if ("connecting".equals(status)) {
-            report.update("Bolt sedang menyambung", false);
+            report.update("Bolt sedang menyambung");
             return;
         }
         if (!"disconnect".equals(status)) {
-            report.update("Status STA tidak dikenali. Reconnect ditahan.", false);
+            report.update("Status STA tidak dikenali. Reconnect ditahan.");
             return;
         }
         if (attempts >= LIMIT) {
-            report.update("Batas percobaan tercapai. Nonaktifkan dan aktifkan untuk mencoba lagi.", false);
+            report.update("Batas percobaan tercapai. Nonaktifkan dan aktifkan untuk mencoba lagi.");
             return;
         }
         if (now < nextAttempt) {
-            report.update("Bolt terputus. Menunggu jeda percobaan berikutnya.", false);
+            report.update("Bolt terputus. Menunggu jeda percobaan berikutnya.");
             return;
         }
         // Reserve an attempt before fetching the profile. Failed reads must also back off.
@@ -63,22 +63,22 @@ final class BoltRecovery {
         JSONObject profiles = readSession(adminBase64, "loginfo,wifi_profile,wifi_profile1,wifi_profile2,wifi_profile3,wifi_profile4,wifi_profile5");
         Map<String, String> command = reconnectForm(profiles);
         if (command == null) {
-            report.update("Profil Prolink tersimpan tidak ditemukan.", true);
+            report.update("Profil Prolink tersimpan tidak ditemukan.");
             return;
         }
         String confirmed = readSession(adminBase64, "loginfo,sta_ip_status").optString("sta_ip_status");
         if (!"disconnect".equals(confirmed)) {
             attempts--;
             nextAttempt = 0;
-            report.update("Status Bolt berubah. Reconnect dilewati.", false);
+            report.update("Status Bolt berubah. Reconnect dilewati.");
             return;
         }
         pending = true;
-        report.update("Mengirim reconnect Bolt (" + attempts + "/" + LIMIT + ")", true);
+        report.update("Mengirim reconnect Bolt (" + attempts + "/" + LIMIT + ")");
         JSONObject response = api.request(SET, command);
         report.update("success".equals(response.optString("result"))
                 ? "Bolt menerima perintah. Menunggu status connect."
-                : "Bolt tidak menerima perintah reconnect.", true);
+                : "Bolt tidak menerima perintah reconnect.");
     }
 
     private JSONObject readSession(String adminBase64, String fields) throws Exception {

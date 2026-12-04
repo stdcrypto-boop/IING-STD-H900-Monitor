@@ -105,7 +105,7 @@ public final class BoltActivity extends Activity {
         super.onRequestPermissionsResult(code, names, grants);
         if (code != 40) return;
         if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) startRecovery();
-        else Toast.makeText(this, "Izinkan notifikasi untuk pemulihan di latar belakang", Toast.LENGTH_LONG).show();
+        else BoltHistory.record(this, "Izin notifikasi belum diberikan.");
     }
 
     private void startRecovery() {
@@ -115,7 +115,7 @@ public final class BoltActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
             else startService(service);
         } catch (RuntimeException failure) {
-            Toast.makeText(this, "Tidak dapat menjalankan layanan Bolt", Toast.LENGTH_LONG).show();
+            BoltHistory.record(this, "Tidak dapat menjalankan layanan Bolt.");
         }
         ui.postDelayed(() -> starting = false, 1500);
     }
@@ -127,7 +127,7 @@ public final class BoltActivity extends Activity {
         toggle.setText(active ? "NONAKTIFKAN AUTO RECOVERY" : "AKTIFKAN AUTO RECOVERY");
         password.setEnabled(!active && !starting);
         password.setHint(prefs.contains("ciphertext") ? "Password tersimpan • isi untuk mengganti" : "Password admin Bolt");
-        status.setText(active ? prefs.getString("status", "Memulai pemulihan…") : "Nonaktif");
+        status.setText(prefs.getString("status", active ? "Memulai pemulihan…" : "Nonaktif"));
         StringBuilder lines = new StringBuilder();
         try {
             JSONArray events = new JSONArray(prefs.getString("history", "[]"));
