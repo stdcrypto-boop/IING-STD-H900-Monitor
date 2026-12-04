@@ -32,13 +32,17 @@ final class BoltRecovery {
     }
 
     void check(String adminBase64, long now, Reporter report) throws Exception {
-        String status = readSession(adminBase64, "loginfo,sta_ip_status").optString("sta_ip_status");
+        JSONObject state = readSession(adminBase64, "loginfo,wifi_sta_connection,ap_station_mode,sta_ip_status,EX_SSID1,ppp_status,battery_charging,battery_vol_percent,battery_pers");
+        String status = state.optString("sta_ip_status");
+        if (!"1".equals(state.optString("wifi_sta_connection")) || !"wifi_pref".equals(state.optString("ap_station_mode")) || !"ppp_disconnected".equals(state.optString("ppp_status"))) { report.update("Receiver / prioritas Wi-Fi / seluler belum sesuai V1."); return; }
+        String battery = state.optString("battery_vol_percent");
+        String batteryInfo = " • Baterai: " + (battery.matches("[0-9]{1,3}") && Integer.parseInt(battery)<=100 ? battery+"%" : "persentase tidak tersedia (level "+state.optString("battery_pers","—")+")");
         if ("connect".equals(status)) {
             boolean recovered = pending;
             attempts = 0;
             nextAttempt = 0;
             pending = false;
-            report.update(recovered ? "Bolt tersambung kembali" : "Bolt tersambung");
+            report.update((recovered ? "Bolt tersambung kembali" : "Bolt tersambung") + " • " + state.optString("EX_SSID1","—") + batteryInfo);
             return;
         }
         if ("connecting".equals(status)) {
@@ -82,13 +86,12 @@ final class BoltRecovery {
     }
 
     private JSONObject readSession(String adminBase64, String fields) throws Exception {
-        if (!api.hasSession()) login(adminBase64);
         JSONObject result = read(fields);
-        if ("no".equals(result.optString("loginfo"))) {
+        if (!"ok".equals(result.optString("loginfo"))) {
             api.clearSession();
             login(adminBase64);
             result = read(fields);
-            if ("no".equals(result.optString("loginfo"))) throw new IOException("Sesi admin Bolt ditolak");
+            if (!"ok".equals(result.optString("loginfo"))) throw new IOException("Sesi admin Bolt ditolak");
         }
         return result;
     }
@@ -97,14 +100,14 @@ final class BoltRecovery {
         Map<String, String> body = baseForm("LOGIN");
         body.put("password", adminBase64);
         JSONObject response = api.request(SET, body);
-        if (!"0".equals(response.optString("result")) || !api.hasSession()) {
+        if (!"0".equals(response.optString("result"))) {
             api.clearSession();
             throw new IOException("Login Bolt gagal atau cookie sesi tidak diterima");
         }
     }
 
     private JSONObject read(String fields) throws Exception {
-        return api.request(GET + "?isTest=false&multi_data=1&cmd=" + encode(fields), null);
+        return api.request(GET + "?isTest=false&cmd=" + fields + "&multi_data=1", null);
     }
 
     private static Map<String, String> baseForm(String action) {
@@ -119,10 +122,9 @@ final class BoltRecovery {
             String key = slot == 0 ? "wifi_profile" : "wifi_profile" + slot;
             for (String entry : profiles.optString(key).split(";", -1)) {
                 String[] fields = entry.split(",", -1);
-                if (fields.length != 9 || !SSID.equals(fields[4]) || fields[0].isEmpty()
+                if (fields.length < 9 || !SSID.equals(fields[4]) || fields[0].isEmpty()
                         || fields[5].isEmpty() || fields[6].isEmpty()) continue;
                 String password = "0".equals(fields[7]) ? "" : fields[7];
-                if (fields[5].contains("PSK") && password.isEmpty()) continue;
                 Map<String, String> action = baseForm("WLAN_SET_STA_CON");
                 action.put("EX_SSID1", fields[4]);
                 action.put("EX_AuthMode", fields[5]);
