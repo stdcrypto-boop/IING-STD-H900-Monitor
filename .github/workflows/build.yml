@@ -14,12 +14,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon
       - name: Verify APK
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify "$APK"
           unzip -t "$APK" | tail -n 1
           cp "$APK" IING-STD-H900-Monitor-V4.0.apk
           sha256sum IING-STD-H900-Monitor-V4.0.apk > SHA256SUMS.txt
