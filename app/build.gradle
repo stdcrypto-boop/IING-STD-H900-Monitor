@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'id.iing.h900'; compileSdk 35
- defaultConfig { applicationId 'id.iing.h900'; minSdk 23; targetSdk 35; versionCode 3; versionName '2.1' }
+ defaultConfig { applicationId 'id.iing.h900'; minSdk 23; targetSdk 35; versionCode 4; versionName '3.0' }
 }
