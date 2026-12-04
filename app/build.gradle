@@ -1,4 +1,9 @@
 plugins { id 'com.android.application' }
 android { namespace 'id.iing.h900'; compileSdk 35
- defaultConfig { applicationId 'id.iing.h900'; minSdk 23; targetSdk 35; versionCode 4; versionName '3.0' }
+ defaultConfig { applicationId 'id.iing.h900'; minSdk 23; targetSdk 35; versionCode 5; versionName '4.0' }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }
